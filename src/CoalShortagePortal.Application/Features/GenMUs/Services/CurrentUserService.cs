@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Security.Claims;
 using System.Threading.Tasks;
+using CoalShortagePortal.Core;
 using CoalShortagePortal.Application.Features.GenMUs.Interfaces;
 using CoalShortagePortal.Application.Features.GenMUs.Models;
 using CoalShortagePortal.Data;
@@ -33,18 +34,18 @@ namespace CoalShortagePortal.Application.Features.GenMUs.Services
                 {
                     IsAdmin = false,
                     IsSldc = false,
+                    GeneratingStationId = null,
                     State = null
                 };
             }
 
-            if (user.UserName.Equals(
-                "admin",
-                StringComparison.OrdinalIgnoreCase))
+            if (await _userManager.IsInRoleAsync(user, SecurityConstants.AdminRoleString))
             {
                 return new CurrentUserInfo
                 {
                     IsAdmin = true,
                     IsSldc = false,
+                    GeneratingStationId = null,
                     State = null
                 };
             }
@@ -58,6 +59,7 @@ namespace CoalShortagePortal.Application.Features.GenMUs.Services
                 {
                     IsAdmin = false,
                     IsSldc = true,
+                    GeneratingStationId = userDetails.GeneratingStationId,
                     State = userDetails.State
                 };
             }
@@ -66,6 +68,7 @@ namespace CoalShortagePortal.Application.Features.GenMUs.Services
             {
                 IsAdmin = false,
                 IsSldc = false,
+                GeneratingStationId = userDetails?.GeneratingStationId,
                 State = null
             };
         }

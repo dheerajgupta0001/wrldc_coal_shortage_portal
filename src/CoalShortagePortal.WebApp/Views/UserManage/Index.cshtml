@@ -4,6 +4,25 @@
     ViewData["Title"] = "Manage Users";
 }
 
+<style>
+    .user-sort-button {
+        border: 0;
+        background: transparent;
+        color: inherit;
+        padding: 0;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    .user-sort-button:hover {
+        text-decoration: underline;
+    }
+
+    .user-search {
+        width: 260px;
+    }
+</style>
 
 <div class="container-fluid mt-4">
     <div class="row justify-content-md-center">
@@ -28,66 +47,73 @@
                         <h5 class="mb-0">Existing Users</h5>
                     </div>
                     <div class="card-body">
-                        @* <table class="table table-bordered table-hover"> *@
-                        <table class="table table-striped table-hover">
-                            <thead class="table-dark">
-                                <tr>
-                                    <th>Username</th>
-                                    <th>Email</th>
-                                    <th>Phone</th>
-                                    <th>User Type</th>
-                                    <th>Status</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var user in Model.Users)
-                                {
-                                    <tr>
-                                        <td>@user.Username</td>
-                                        <td>@user.Email</td>
-                                        <td>@user.Phone</td>
-                                        <td>@user.Phone</td>
-                                        <td>
-                                            @if (user.IsLockedOut)
-                                            {
-                                                <span class="badge badge-danger btn-danger">
-                                                    <i class="fas fa-lock"></i> Locked
-                                                </span>
-                                            }
-                                            else
-                                            {
-                                                <span class="badge badge-success btn-success">
-                                                    <i class="fas fa-unlock"></i> Active
-                                                </span>
-                                            }
-                                        </td>
-                                        <td>
-                                            @* <a asp-action="Edit" asp-route-id="@user.UserId">Edit</a> | *@
-                                            <a asp-action="Edit" asp-route-id="@user.UserId"
-                                                class="btn btn-sm btn-primary" title="Edit">
-                                                <i class="fas fa-edit"></i> Edit
-                                            </a>
-                                            @if (user.IsLockedOut)
-                                            {
-                                                <form asp-action="UnlockUser" asp-route-id="@user.UserId" method="post" style="display:inline;">
-                                                    @Html.AntiForgeryToken()
-                                                    <button type="submit" class="btn btn-sm btn-warning" onclick="return confirm('Are you sure you want to unlock this user?');">
-                                                        <i class="fas fa-unlock-alt"></i> Unlock
-                                                    </button>
-                                                </form>
-                                            }
+                        <div class="d-flex justify-content-end mb-3">
+                            <label for="userSearch" class="visually-hidden">Search users</label>
+                            <input id="userSearch"
+                                   type="search"
+                                   class="form-control user-search"
+                                   placeholder="Search users..."
+                                   autocomplete="off" />
+                        </div>
 
-                                            @* <a asp-action="Delete" asp-route-id="@user.UserId">Delete</a> *@
-                                            <a asp-action="Delete" asp-route-id="@user.UserId"
-                                                class="btn btn-sm btn-danger" title="Delete">
-                                                <i class="fas fa-trash"></i> Delete
-                                            </a>
-                                        </td>
+                        <div class="table-responsive">
+                            <table id="usersTable" class="table table-striped table-hover">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th><button type="button" class="user-sort-button" data-column="0">Username ⇅</button></th>
+                                        <th><button type="button" class="user-sort-button" data-column="1">Email ⇅</button></th>
+                                        <th><button type="button" class="user-sort-button" data-column="2">Phone ⇅</button></th>
+                                        <th><button type="button" class="user-sort-button" data-column="3">User Type ⇅</button></th>
+                                        <th><button type="button" class="user-sort-button" data-column="4">Status ⇅</button></th>
+                                        <th>Actions</th>
                                     </tr>
-                                }
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody>
+                                    @foreach (var user in Model.Users)
+                                    {
+                                        <tr>
+                                            <td>@user.Username</td>
+                                            <td>@user.Email</td>
+                                            <td>@user.Phone</td>
+                                            <td>@user.UserType</td>
+                                            <td>
+                                                @if (user.IsLockedOut)
+                                                {
+                                                    <span class="badge badge-danger btn-danger">
+                                                        <i class="fas fa-lock"></i> Locked
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge badge-success btn-success">
+                                                        <i class="fas fa-unlock"></i> Active
+                                                    </span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <a asp-action="Edit" asp-route-id="@user.UserId"
+                                                   class="btn btn-sm btn-primary" title="Edit">
+                                                    <i class="fas fa-edit"></i> Edit
+                                                </a>
+                                                @if (user.IsLockedOut)
+                                                {
+                                                    <form asp-action="UnlockUser" asp-route-id="@user.UserId" method="post" style="display:inline;">
+                                                        @Html.AntiForgeryToken()
+                                                        <button type="submit" class="btn btn-sm btn-warning" onclick="return confirm('Are you sure you want to unlock this user?');">
+                                                            <i class="fas fa-unlock-alt"></i> Unlock
+                                                        </button>
+                                                    </form>
+                                                }
+                                                <a asp-action="Delete" asp-route-id="@user.UserId"
+                                                   class="btn btn-sm btn-danger" title="Delete">
+                                                    <i class="fas fa-trash"></i> Delete
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
             }
@@ -101,4 +127,49 @@
     </div>
 </div>
 
+@section Scripts {
+    <script>
+        (() => {
+            const search = document.getElementById('userSearch');
+            const table = document.getElementById('usersTable');
+            const body = table?.querySelector('tbody');
+
+            if (!search || !table || !body) {
+                return;
+            }
+
+            search.addEventListener('input', () => {
+                const term = search.value.trim().toLowerCase();
+
+                body.querySelectorAll('tr').forEach(row => {
+                    row.hidden = term.length > 0 &&
+                        !row.textContent.toLowerCase().includes(term);
+                });
+            });
+
+            table.querySelectorAll('.user-sort-button').forEach(button => {
+                let descending = false;
+
+                button.addEventListener('click', () => {
+                    const column = Number(button.dataset.column);
+                    const rows = [...body.querySelectorAll('tr')];
+
+                    rows.sort((leftRow, rightRow) => {
+                        const left = leftRow.cells[column]?.textContent.trim() ?? '';
+                        const right = rightRow.cells[column]?.textContent.trim() ?? '';
+                        const comparison = left.localeCompare(right, undefined, {
+                            numeric: true,
+                            sensitivity: 'base'
+                        });
+
+                        return descending ? -comparison : comparison;
+                    });
+
+                    rows.forEach(row => body.appendChild(row));
+                    descending = !descending;
+                });
+            });
+        })();
+    </script>
+}
 

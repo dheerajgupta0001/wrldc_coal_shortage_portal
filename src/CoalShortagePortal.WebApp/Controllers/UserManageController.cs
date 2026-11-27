@@ -44,23 +44,53 @@ namespace CoalShortagePortal.WebApp.Controllers
             vm.Users = new List<UserListItemVM>();
 
             List<IdentityUser> users = await _userManager.Users.ToListAsync();
+            Dictionary<string, UserDetails> userDetailsByUserId = await _context.UserDetails
+                .AsNoTracking()
+                .ToDictionaryAsync(x => x.UserId);
+
             foreach (IdentityUser user in users)
             {
                 bool isAdmin = (await _userManager.GetRolesAsync(user)).Any(r => r == SecurityConstants.AdminRoleString);
                 if (!isAdmin)
                 {
+                    userDetailsByUserId.TryGetValue(user.Id, out UserDetails userDetails);
+
                     vm.Users.Add(new UserListItemVM
                     {
                         UserId = user.Id,
                         Username = user.UserName,
                         Email = user.Email,
                         Phone = user.PhoneNumber,
+                        UserType = GetUserTypeDisplay(userDetails),
                         IsLockedOut = await _userManager.IsLockedOutAsync(user),
                         LockoutEnd = await _userManager.GetLockoutEndDateAsync(user)
                     });
                 }
             }
+
+            vm.Users = vm.Users
+                .OrderBy(x => x.Username, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
             return View(vm);
+        }
+
+        private static string GetUserTypeDisplay(UserDetails userDetails)
+        {
+            if (userDetails?.IsSldc == true)
+            {
+                return "SLDC";
+            }
+
+            return userDetails?.UserType?.Trim().ToUpperInvariant() switch
+            {
+                "RE" => "RE",
+                "ISGS" or "ISGS_IPP" => "ISGS",
+                "STATE_GEN" => "State Generator",
+                "IPP" => "IPP",
+                "BULK_CONSUMER" => "Bulk Consumer",
+                _ => "Not specified"
+            };
         }
 
         //[HttpGet]

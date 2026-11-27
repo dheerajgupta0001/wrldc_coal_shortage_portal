@@ -228,5 +228,101 @@ namespace CoalShortagePortal.WebApp.Services.GenMUs.Implementations
                 .Select(g => g.First())
                 .ToList();
         }
+
+        public async Task<List<GeneratingUnitOptionModel>> GetGeneratingUnitsByStationAsync(int stationId)
+        {
+            var result = new List<GeneratingUnitOptionModel>();
+            var connectionString = _configuration.GetConnectionString("ReportingConnection");
+
+            const string query = @"
+        SELECT
+            gu.UNIT_NUMBER,
+            gu.UNIT_NAME
+        FROM REPORTING_WEB_UI_UAT.GENERATING_UNIT gu
+        WHERE gu.FK_GENERATING_STATION = :stationId
+        ORDER BY gu.UNIT_NUMBER ASC";
+
+            try
+            {
+                using (var connection = new OracleConnection(connectionString))
+                {
+                    await connection.OpenAsync();
+
+                    using (var command = new OracleCommand(query, connection))
+                    {
+                        command.Parameters.Add(new OracleParameter("stationId", stationId));
+
+                        using (var reader = await command.ExecuteReaderAsync())
+                        {
+                            while (await reader.ReadAsync())
+                            {
+                                result.Add(new GeneratingUnitOptionModel
+                                {
+                                    UnitNumber = Convert.ToInt32(reader["UNIT_NUMBER"]),
+                                    UnitName = reader["UNIT_NAME"]?.ToString() ?? string.Empty
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error in GetGeneratingUnitsByStationAsync: {ex.Message}");
+                throw;
+            }
+
+            return result;
+        }
+
+        public async Task<GeneratingUnitDetailModel> GetGeneratingUnitDetailsAsync(int stationId, int unitNumber)
+        {
+            var connectionString = _configuration.GetConnectionString("ReportingConnection");
+
+            const string query = @"
+        SELECT
+            gu.UNIT_NUMBER,
+            gu.UNIT_NAME,
+            gu.INSTALLED_CAPACITY
+        FROM REPORTING_WEB_UI_UAT.GENERATING_UNIT gu
+        WHERE gu.FK_GENERATING_STATION = :stationId 
+        AND gu.UNIT_NUMBER = :unitNumber";
+
+            try
+            {
+                using (var connection = new OracleConnection(connectionString))
+                {
+                    await connection.OpenAsync();
+
+                    using (var command = new OracleCommand(query, connection))
+                    {
+                        command.Parameters.Add(new OracleParameter("stationId", stationId));
+                        command.Parameters.Add(new OracleParameter("unitNumber", unitNumber));
+
+                        using (var reader = await command.ExecuteReaderAsync())
+                        {
+                            if (await reader.ReadAsync())
+                            {
+                                return new GeneratingUnitDetailModel
+                                {
+                                    UnitNumber = Convert.ToInt32(reader["UNIT_NUMBER"]),
+                                    UnitName = reader["UNIT_NAME"]?.ToString() ?? string.Empty,
+                                    InstalledCapacity = reader["INSTALLED_CAPACITY"] is DBNull
+                                        ? 0f
+                                        : Convert.ToSingle(reader["INSTALLED_CAPACITY"])
+                                };
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error in GetGeneratingUnitDetailsAsync: {ex.Message}");
+                throw;
+            }
+
+            return null;
+        }
     }
 }

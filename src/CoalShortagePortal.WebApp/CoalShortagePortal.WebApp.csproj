@@ -4,6 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <UserSecretsId>aspnet-CoalShortagePortal.WebApp-FBBBEFF3-71CA-4869-8227-951A0B69E7A6</UserSecretsId>
 	<NoWarn>NU1901;NU1902;NU1903;NU1904;NU1608</NoWarn>
+    <DefaultItemExcludes>$(DefaultItemExcludes);artifacts\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>

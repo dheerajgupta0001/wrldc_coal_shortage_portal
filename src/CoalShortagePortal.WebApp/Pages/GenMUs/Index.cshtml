@@ -131,6 +131,12 @@
                                     </label>
                                     <input asp-for="ExBus" class="form-control form-control-lg" type="number" step="0.01" min="0.01" placeholder="Enter ExBus value" />
                                     <span asp-validation-for="ExBus" class="text-danger small"></span>
+
+                                    <span id="exBusGrossValidationMessage"
+                                          class="text-danger small d-none"
+                                          style="display: block; margin-top: 4px;">
+                                        ⚠️ Ex-Bus Generation must be less than or equal to Gross Generation.
+                                    </span>
                                 </div>
                             </div>
                         </div>
@@ -555,8 +561,51 @@
     }
 </style>
 
+
 @section Scripts {
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const form = document.querySelector("form[method='post']");
+            const grossInput = document.getElementById("DailyMUs");
+            const exBusInput = document.getElementById("ExBus");
+            const validationMessage = document.getElementById("exBusGrossValidationMessage");
+
+            if (!form || !grossInput || !exBusInput || !validationMessage) {
+                console.error("Form validation controls not found");
+                return;
+            }
+
+            function validateExBusField() {
+                const gross = Number.parseFloat(grossInput.value) || 0;
+                const exBus = Number.parseFloat(exBusInput.value) || 0;
+
+                const isInvalid = gross > 0 && exBus > 0 && exBus > gross;
+
+                // Update red border
+                exBusInput.classList.toggle("is-invalid", isInvalid);
+
+                // Show/hide error message
+                validationMessage.classList.toggle("d-none", !isInvalid);
+
+                return !isInvalid;
+            }
+
+            // Validate on input change
+            grossInput.addEventListener("input", validateExBusField);
+            exBusInput.addEventListener("input", validateExBusField);
+
+            // Prevent form submission if invalid
+            form.addEventListener("submit", function (event) {
+                if (!validateExBusField()) {
+                    event.preventDefault();
+                    alert("Ex-Bus Generation is more than Gross Generation.\n\nPlease enter an Ex-Bus value less than or equal to Gross Generation.");
+                    exBusInput.focus();
+                }
+            });
+        });
+    </script>
 }

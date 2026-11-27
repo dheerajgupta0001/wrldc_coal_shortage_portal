@@ -10,37 +10,123 @@
     <form asp-action="Create" method="post" class="col-md-6">
         <div asp-validation-summary="All" class="text-danger"></div>
 
+        <!-- Generating Station Dropdown -->
         <div class="form-group mb-3">
-            <label asp-for="GeneratingStationId"></label>
-            <select asp-for="GeneratingStationId" asp-items="Model.GeneratingStations" class="form-control">
+            <label asp-for="GeneratingStationId" class="font-weight-bold">Generating Station</label>
+            <select asp-for="GeneratingStationId"
+                    asp-items="Model.GeneratingStations"
+                    class="form-control form-control-lg"
+                    id="generatingStationSelect">
                 <option value="">-- Select Generating Station --</option>
             </select>
             <span asp-validation-for="GeneratingStationId" class="text-danger"></span>
         </div>
 
+        <!-- Unit Number Dropdown (Cascading) -->
         <div class="form-group mb-3">
-            <label asp-for="UnitNumber"></label>
-            <input asp-for="UnitNumber" class="form-control" />
+            <label for="unitNumberSelect" class="font-weight-bold">Unit No</label>
+            <select asp-for="UnitNumber"
+                    class="form-control form-control-lg"
+                    id="unitNumberSelect">
+                <option value="">-- Select Unit --</option>
+            </select>
             <span asp-validation-for="UnitNumber" class="text-danger"></span>
         </div>
 
+        <!-- Installed Capacity (Read-only) -->
         <div class="form-group mb-3">
-            <label asp-for="InstalledCapacityMw"></label>
-            <input asp-for="InstalledCapacityMw" class="form-control" step="0.001" />
+            <label asp-for="InstalledCapacityMw" class="font-weight-bold">Installed Capacity (MW)</label>
+            <input asp-for="InstalledCapacityMw"
+                   class="form-control form-control-lg"
+                   step="0.001"
+                   readonly
+                   placeholder="Auto-filled when unit is selected" />
             <span asp-validation-for="InstalledCapacityMw" class="text-danger"></span>
         </div>
 
+        <!-- Auxiliary Consumption -->
         <div class="form-group mb-3">
-            <label asp-for="AuxiliaryConsumptionPercent"></label>
-            <input asp-for="AuxiliaryConsumptionPercent" class="form-control" step="0.01" />
+            <label asp-for="AuxiliaryConsumptionPercent" class="font-weight-bold">Auxiliary Consumption (%)</label>
+            <input asp-for="AuxiliaryConsumptionPercent"
+                   class="form-control form-control-lg"
+                   step="0.01"
+                   min="0"
+                   max="100"
+                   placeholder="Enter percentage" />
             <span asp-validation-for="AuxiliaryConsumptionPercent" class="text-danger"></span>
         </div>
 
-        <button type="submit" class="btn btn-success">Save</button>
-        <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+        <div class="form-group">
+            <button type="submit" class="btn btn-success btn-lg">
+                <i class="fas fa-save"></i> Save
+            </button>
+            <a asp-action="Index" class="btn btn-secondary btn-lg">
+                <i class="fas fa-times"></i> Cancel
+            </a>
+        </div>
     </form>
 </div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const stationSelect = document.getElementById("generatingStationSelect");
+            const unitSelect = document.getElementById("unitNumberSelect");
+            const capacityInput = document.getElementById("InstalledCapacityMw");
+
+            stationSelect.addEventListener("change", async function () {
+                const stationId = this.value;
+
+                unitSelect.innerHTML = '<option value="">-- Select Unit --</option>';
+                capacityInput.value = "";
+
+                if (!stationId) return;
+
+                try {
+                    const response = await fetch(`/api/UnitsApi/by-station/${stationId}`);
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+
+                    const units = await response.json();
+
+                    units.forEach(unit => {
+                        const option = document.createElement("option");
+                        option.value = unit.unitNumber;
+                        option.textContent = `${unit.unitNumber} - ${unit.unitName}`;
+                        unitSelect.appendChild(option);
+                    });
+                } catch (error) {
+                    console.error("Error fetching units:", error);
+                    alert("Failed to load units. Please try again.");
+                }
+            });
+
+            unitSelect.addEventListener("change", async function () {
+                const stationId = stationSelect.value;
+                const unitNumber = this.value;
+
+                capacityInput.value = "";
+
+                if (!stationId || !unitNumber) return;
+
+                try {
+                    const response = await fetch(`/api/units/capacity/${stationId}/${unitNumber}`);
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+
+                    const data = await response.json();
+                    capacityInput.value = data.installedCapacityMw.toFixed(3);
+                } catch (error) {
+                    console.error("Error fetching capacity:", error);
+                    alert("Failed to load installed capacity. Please try again.");
+                }
+            });
+        });
+    </script>
 }

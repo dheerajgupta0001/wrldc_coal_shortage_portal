@@ -1,44 +1,61 @@
-@model IReadOnlyList<CoalShortagePortal.WebApp.Models.UnitAuxiliaryConsumptionListItemVM>
+@model CoalShortagePortal.WebApp.Models.UnitDataPageVM
 @{
     ViewData["Title"] = "Unit Installed Capacity and Auxiliary Consumption";
 }
 
+<style>
+    .sort-button { border: 0; background: transparent; padding: 0; font-weight: 600; cursor: pointer; }
+    .sort-button:hover { text-decoration: underline; }
+</style>
+
 <div class="container-fluid mt-4">
     <h2>@ViewData["Title"]</h2>
     <p class="text-muted">
-        All previous entries are retained. The row marked <strong>Latest</strong> is used for partial-outage calculations.
+        @(Model.CanViewAll ? "All generating stations are shown." : "Only data for your assigned generating station is shown.")
+        All previous entries are retained.
+        The row marked <strong>Latest</strong> is used for partial-outage calculations.
     </p>
 
+    <div class="mb-4">
+        <label for="unitDataSearch" class="form-label">Search unit data</label>
+        <input id="unitDataSearch" type="search" class="form-control" placeholder="Search across all columns..." autocomplete="off" />
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Message))
+    {
+        <div class="alert alert-warning">@Model.Message</div>
+    }
+
     <div class="table-responsive">
-        <table class="table table-bordered table-striped">
+        <table id="unitDataTable" class="table table-bordered table-striped">
             <thead>
                 <tr>
-                    <th>Station Name</th>
-                    <th>Unit No</th>
-                    <th>Capacity (MW)</th>
-                    <th>Auxiliary Consumption (%)</th>
-                    <th>Normative DC (MW)</th>
-                    <th>Updated On</th>
-                    <th>Status</th>
+                    <th><button type="button" class="sort-button" data-column="0">Station Name ⇅</button></th>
+                    <th><button type="button" class="sort-button" data-column="1">Unit No ⇅</button></th>
+                    <th><button type="button" class="sort-button" data-column="2">Capacity (MW) ⇅</button></th>
+                    <th><button type="button" class="sort-button" data-column="3">Auxiliary Consumption (%) ⇅</button></th>
+                    <th><button type="button" class="sort-button" data-column="4">Normative DC (MW) ⇅</button></th>
+                    <th><button type="button" class="sort-button" data-column="5">Updated On ⇅</button></th>
+                    <th><button type="button" class="sort-button" data-column="6">Status ⇅</button></th>
                 </tr>
             </thead>
             <tbody>
-                @if (Model.Count == 0)
+        @if (Model.Items.Count == 0)
                 {
                     <tr><td colspan="7" class="text-center">No unit data is available.</td></tr>
                 }
                 else
                 {
-                    foreach (var item in Model)
+                    foreach (var item in Model.Items)
                     {
                         <tr class="@(item.IsLatest ? "table-success" : string.Empty)">
-                            <td>@item.StationName</td>
-                            <td>@item.UnitNumber</td>
-                            <td>@item.InstalledCapacityMw.ToString("0.###")</td>
-                            <td>@item.AuxiliaryConsumptionPercent.ToString("0.##")%</td>
-                            <td>@item.NormativeCapacityMw.ToString("0.###")</td>
-                            <td>@item.UpdatedOn.ToLocalTime().ToString("dd-MMM-yyyy HH:mm")</td>
-                            <td>
+                            <td data-sort-value="@item.StationName">@item.StationName</td>
+                            <td data-sort-value="@item.UnitNumber">@item.UnitNumber</td>
+                            <td data-sort-value="@item.InstalledCapacityMw">@item.InstalledCapacityMw.ToString("0.###")</td>
+                            <td data-sort-value="@item.AuxiliaryConsumptionPercent">@item.AuxiliaryConsumptionPercent.ToString("0.##")%</td>
+                            <td data-sort-value="@item.NormativeCapacityMw">@item.NormativeCapacityMw.ToString("0.###")</td>
+                            <td data-sort-value="@(item.UpdatedOn.ToUniversalTime().ToString("O"))">@item.UpdatedOn.ToLocalTime().ToString("dd-MMM-yyyy HH:mm")</td>
+                            <td data-sort-value="@(item.IsLatest ? "Latest" : "History")">
                                 @if (item.IsLatest)
                                 {
                                     <span class="badge bg-success">Latest</span>
@@ -55,3 +72,41 @@
         </table>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const search = document.getElementById('unitDataSearch');
+            const table = document.getElementById('unitDataTable');
+            const body = table?.querySelector('tbody');
+            if (!search || !table || !body) return;
+
+            search.addEventListener('input', () => {
+                const term = search.value.trim().toLowerCase();
+                body.querySelectorAll('tr').forEach(row => {
+                    row.hidden = term && !row.textContent.toLowerCase().includes(term);
+                });
+            });
+
+            table.querySelectorAll('.sort-button').forEach(button => {
+                let descending = false;
+                button.addEventListener('click', () => {
+                    const column = Number(button.dataset.column);
+                    const rows = [...body.querySelectorAll('tr')];
+                    rows.sort((a, b) => {
+                        const left = a.cells[column].dataset.sortValue || a.cells[column].textContent.trim();
+                        const right = b.cells[column].dataset.sortValue || b.cells[column].textContent.trim();
+                        const leftNumber = Number(left);
+                        const rightNumber = Number(right);
+                        const comparison = !Number.isNaN(leftNumber) && !Number.isNaN(rightNumber)
+                            ? leftNumber - rightNumber
+                            : left.localeCompare(right, undefined, { numeric: true, sensitivity: 'base' });
+                        return descending ? -comparison : comparison;
+                    });
+                    rows.forEach(row => body.appendChild(row));
+                    descending = !descending;
+                });
+            });
+        })();
+    </script>
+}

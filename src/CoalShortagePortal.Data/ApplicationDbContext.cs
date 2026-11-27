@@ -31,6 +31,7 @@ namespace CoalShortagePortal.Data
         public DbSet<WrStates> WrStates { get; set; }
         public DbSet<UserOtp> UserOtps { get; set; }
         public DbSet<UnitAuxiliaryConsumption> UnitAuxiliaryConsumptions { get; set; }
+        public DbSet<UnitPartialOutageData> UnitPartialOutageData { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {

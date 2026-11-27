@@ -33,8 +33,9 @@ namespace CoalShortagePortal.WebApp.Controllers
             _userManager = userManager;
         }
 
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(UnitDataPageVM filter)
         {
+            var pageModel = filter ?? new UnitDataPageVM();
             var stations = await _reportingOracleService.GetGeneratingStationsAsync();
             var stationNames = stations.ToDictionary(x => x.Id, x => x.Name);
             var records = await _context.UnitAuxiliaryConsumptions
@@ -44,7 +45,12 @@ namespace CoalShortagePortal.WebApp.Controllers
                 .ThenByDescending(x => x.Created)
                 .ToListAsync();
 
-            var model = records.Select(x => new UnitAuxiliaryConsumptionListItemVM
+            var latestIds = records
+                .GroupBy(x => new { x.GeneratingStationId, x.UnitNumber })
+                .Select(x => x.First().Id)
+                .ToHashSet();
+
+            var items = records.Select(x => new UnitAuxiliaryConsumptionListItemVM
             {
                 GeneratingStationId = x.GeneratingStationId,
                 StationName = stationNames.TryGetValue(x.GeneratingStationId, out var name)
@@ -54,10 +60,22 @@ namespace CoalShortagePortal.WebApp.Controllers
                 InstalledCapacityMw = x.InstalledCapacityMw,
                 AuxiliaryConsumptionPercent = x.AuxiliaryConsumptionPercent,
                 NormativeCapacityMw = x.NormativeCapacityMw,
-                UpdatedOn = x.Created
-            }).ToList();
+                UpdatedOn = x.Created,
+                IsLatest = latestIds.Contains(x.Id)
+            }).AsEnumerable();
 
-            return View(model);
+            if (!string.IsNullOrWhiteSpace(pageModel.SearchTerm))
+            {
+                items = items.Where(x => x.StationName.Contains(pageModel.SearchTerm, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (pageModel.UnitNumber.HasValue)
+            {
+                items = items.Where(x => x.UnitNumber == pageModel.UnitNumber.Value);
+            }
+
+            pageModel.Items = ApplySort(items, pageModel).ToList();
+            return View(pageModel);
         }
 
         [HttpGet]
@@ -116,6 +134,21 @@ namespace CoalShortagePortal.WebApp.Controllers
                     Selected = x.Id == model.GeneratingStationId
                 })
                 .ToList();
+        }
+
+        private static IEnumerable<UnitAuxiliaryConsumptionListItemVM> ApplySort(
+            IEnumerable<UnitAuxiliaryConsumptionListItemVM> items,
+            UnitDataPageVM filter)
+        {
+            return filter.SortBy?.ToLowerInvariant() switch
+            {
+                "unit" => filter.Descending ? items.OrderByDescending(x => x.UnitNumber) : items.OrderBy(x => x.UnitNumber),
+                "capacity" => filter.Descending ? items.OrderByDescending(x => x.InstalledCapacityMw) : items.OrderBy(x => x.InstalledCapacityMw),
+                "auxiliary" => filter.Descending ? items.OrderByDescending(x => x.AuxiliaryConsumptionPercent) : items.OrderBy(x => x.AuxiliaryConsumptionPercent),
+                "normative" => filter.Descending ? items.OrderByDescending(x => x.NormativeCapacityMw) : items.OrderBy(x => x.NormativeCapacityMw),
+                "updated" => filter.Descending ? items.OrderByDescending(x => x.UpdatedOn) : items.OrderBy(x => x.UpdatedOn),
+                _ => filter.Descending ? items.OrderByDescending(x => x.StationName) : items.OrderBy(x => x.StationName)
+            };
         }
     }
 }

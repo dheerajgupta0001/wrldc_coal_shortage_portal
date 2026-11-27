@@ -8,6 +8,7 @@ namespace CoalShortagePortal.WebApp.Models
         public string Username { get; set; }
         public string Email { get; set; }
         public string Phone { get; set; }
+        public string UserType { get; set; }
 
         // Add these for lockout display
         public bool IsLockedOut { get; set; }

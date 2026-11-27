@@ -70,11 +70,11 @@ namespace CoalShortagePortal.WebApp
                 // https://docs.microsoft.com/en-us/aspnet/core/security/authentication/identity?view=aspnetcore-3.1&tabs=visual-studio
                 options.LoginPath = "/Identity/Account/Login";
                 options.AccessDeniedPath = "/Identity/Account/AccessDenied";
-                options.Cookie.SecurePolicy = Microsoft.AspNetCore.Http.CookieSecurePolicy.SameAsRequest;
+                options.Cookie.SecurePolicy = Microsoft.AspNetCore.Http.CookieSecurePolicy.Always;
             });
 
             services.Configure<CookieTempDataProviderOptions>(options =>
-                options.Cookie.SecurePolicy = Microsoft.AspNetCore.Http.CookieSecurePolicy.SameAsRequest
+                options.Cookie.SecurePolicy = Microsoft.AspNetCore.Http.CookieSecurePolicy.Always
             );
 
 
@@ -140,6 +140,31 @@ namespace CoalShortagePortal.WebApp
             //});
 
             app.UseHttpsRedirection();
+
+            app.Use(async (context, next) =>
+            {
+                context.Response.OnStarting(() =>
+                {
+                    context.Response.Headers.Remove("Server");
+                    context.Response.Headers.Remove("X-Powered-By");
+                    context.Response.Headers["Content-Security-Policy"] =
+                        "default-src 'self'; " +
+                        "base-uri 'self'; " +
+                        "form-action 'self'; " +
+                        "frame-ancestors 'self'; " +
+                        "object-src 'none'; " +
+                        "script-src 'self' 'unsafe-inline'; " +
+                        "style-src 'self' 'unsafe-inline'; " +
+                        "font-src 'self' data:; " +
+                        "img-src 'self' data: blob:; " +
+                        "connect-src 'self'; " +
+                        "worker-src 'self' blob:";
+                    return System.Threading.Tasks.Task.CompletedTask;
+                });
+
+                await next();
+            });
+
             app.UseStaticFiles();
 
             app.UseRouting();

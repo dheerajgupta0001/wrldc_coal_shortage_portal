@@ -10,7 +10,10 @@ namespace CoalShortagePortal.Application.Features.GenMUs.Interfaces
 
         Task<List<ScadaCellMappingModel>> GetScadaCellMappingsAsync();
 
-        Task<List<StateOwnedStationModel>> GetStateOwnedStationsAsync(
-            string state);
+        Task<List<StateOwnedStationModel>> GetStateOwnedStationsAsync(string state);
+
+        // In your IReportingOracleService interface
+        Task<List<GeneratingUnitOptionModel>> GetGeneratingUnitsByStationAsync(int stationId);
+        Task<GeneratingUnitDetailModel> GetGeneratingUnitDetailsAsync(int stationId, int unitNumber);
     }
 }

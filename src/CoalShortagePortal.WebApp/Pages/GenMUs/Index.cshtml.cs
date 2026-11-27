@@ -149,6 +149,14 @@ namespace CoalShortagePortal.WebApp.Pages.GenMUs
                 ScheduleMUs = 0;
             }
 
+            // ===== CRITICAL: Validate ExBus <= DailyMUs =====
+            if (ExBus > DailyMUs)
+            {
+                ModelState.AddModelError(
+                    nameof(ExBus),
+                    "Ex-Bus Generation must be less than or equal to Gross Generation.");
+            }
+
             if (!ModelState.IsValid)
             {
                 // Reload the list if validation fails
